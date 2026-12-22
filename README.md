@@ -1,4 +1,4 @@
-# PulseNotes 🫀📝
+# PulseNotes
 
 > **Turn messy notes, transcripts, and voice dumps into a clean, prioritised action board.**
 
