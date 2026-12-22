@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseNotes — AI Organiser</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #0d1321;
+      --border: #1f2937;
+      --border-hover: #374151;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --dim: #6b7280;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-glow: rgba(56, 189, 248, 0.14);
+      --high: #f87171;
+      --high-bg: rgba(248, 113, 113, 0.14);
+      --med: #fbbf24;
+      --med-bg: rgba(251, 191, 36, 0.14);
+      --low: #34d399;
+      --low-bg: rgba(52, 211, 153, 0.14);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #111e38 0%, var(--bg) 42%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 28px 20px 60px;
+      line-height: 1.5;
+    }
+
+    .container { max-width: 1180px; margin: 0 auto; }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      display: grid; place-items: center;
+      font-weight: 700; font-size: 1.05rem; color: #0b1120;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.25);
+    }
+    h1 { margin: 0; font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.88rem; margin-top: 2px; }
+    .pill {
+      font-size: 0.78rem; color: var(--accent);
+      background: var(--accent-glow); border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 6px 12px; border-radius: 999px; font-weight: 500;
+    }
+
+    /* Stats Row */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    @media (max-width: 760px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .stat-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-value { font-size: 1.65rem; font-weight: 700; margin-top: 6px; letter-spacing: -0.02em; }
+    .stat-value.high { color: var(--high); }
+    .stat-value.done { color: var(--low); }
+    .stat-value.open { color: var(--accent); }
+
+    /* Main Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 1fr) minmax(0, 1.55fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+    .stack { display: flex; flex-direction: column; gap: 20px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .card-title { margin: 0; font-size: 1.02rem; font-weight: 600; }
+    .count-tag {
+      font-size: 0.75rem; color: var(--muted);
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 2px 9px; border-radius: 999px;
+    }
+
+    /* Input Area */
+    textarea {
+      width: 100%;
+      min-height: 175px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 14px;
+      resize: vertical;
+      font-family: inherit;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    textarea::placeholder { color: var(--dim); }
+
+    .actions-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .hint { font-size: 0.78rem; color: var(--dim); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+      color: #081221;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .spinner {
+      width: 14px; height: 14px; border-radius: 50%;
+      border: 2px solid rgba(8, 18, 33, 0.25);
+      border-top-color: #081221;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error {
+      color: var(--high);
+      background: var(--high-bg);
+      border: 1px solid rgba(248, 113, 113, 0.3);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.84rem;
+      margin-top: 12px;
+      display: none;
+    }
+    .error.show { display: block; }
+
+    /* Filters */
+    .filters {
+      display: grid;
+      grid-template-columns: auto auto 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 560px) { .filters { grid-template-columns: 1fr 1fr; } .filters input { grid-column: span 2; } }
+    select, input[type="text"] {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      transition: border-color 0.15s ease;
+    }
+    select:focus, input[type="text"]:focus { outline: none; border-color: var(--accent); }
+
+    /* Task Cards */
+    .tasks-list { display: flex; flex-direction: column; gap: 10px; }
+    .task {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 14px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .task:hover { border-color: var(--border-hover); background: #10192b; }
+    .task.prio-High { border-left-color: var(--high); }
+    .task.prio-Medium { border-left-color: var(--med); }
+    .task.prio-Low { border-left-color: var(--low); }
+    .task.done { opacity: 0.55; }
+    .task.done .task-text { text-decoration: line-through; color: var(--muted); }
+
+    .task input[type="checkbox"] {
+      margin-top: 3px;
+      width: 17px; height: 17px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .task-body { flex: 1; min-width: 0; }
+    .task-text { font-size: 0.93rem; font-weight: 500; word-wrap: break-word; }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .badge {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .badge.High { background: var(--high-bg); color: var(--high); }
+    .badge.Medium { background: var(--med-bg); color: var(--med); }
+    .badge.Low { background: var(--low-bg); color: var(--low); }
+    .chip {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .chip strong { color: var(--text); font-weight: 500; }
+
+    .del-btn {
+      background: transparent;
+      border: none;
+      color: var(--dim);
+      padding: 4px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+    .del-btn:hover { color: var(--high); background: var(--high-bg); }
+
+    /* Recent Notes */
+    .notes-list { display: flex; flex-direction: column; gap: 12px; }
+    .note-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 14px;
+    }
+    .note-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .note-title { font-weight: 600; font-size: 0.92rem; }
+    .note-date { font-size: 0.74rem; color: var(--dim); white-space: nowrap; }
+    .note-summary { font-size: 0.85rem; color: var(--muted); margin: 6px 0 0; }
+
+    /* Empty State */
+    .empty {
+      text-align: center;
+      padding: 34px 16px;
+      color: var(--dim);
+      font-size: 0.88rem;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #0f172a;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">P</div>
+        <div>
+          <h1>PulseNotes</h1>
+          <div class="subtitle">Turn messy notes, transcripts, and dumps into one prioritised action board.</div>
+        </div>
+      </div>
+      <div class="pill">AI-Powered Organiser</div>
+    </header>
+
+    <section class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Open Tasks</div>
+        <div class="stat-value open" id="statOpen">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">High Priority</div>
+        <div class="stat-value high" id="statHigh">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Completed</div>
+        <div class="stat-value done" id="statDone">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Notes Processed</div>
+        <div class="stat-value" id="statNotes">0</div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <div class="stack">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Add Messy Note</h2>
+            <span class="hint">Ctrl / Cmd + Enter</span>
+          </div>
+          <textarea
+            id="noteInput"
+            placeholder="Paste meeting notes, voice-note transcripts, study reminders, or rough thoughts..."
+          ></textarea>
+          <div class="actions-row">
+            <span class="hint" id="charCount">0 chars</span>
+            <button class="btn-primary" id="submitBtn" onclick="submitNote()">
+              Extract Summary &amp; Action Items
+            </button>
+          </div>
+          <div id="statusMsg" class="error"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Recent Note Summaries</h2>
+            <span class="count-tag" id="notesCount">0</span>
+          </div>
+          <div id="notesList" class="notes-list">
+            <div class="empty">No notes yet. Paste one above to get started.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Action Items</h2>
+          <span class="count-tag" id="tasksCount">0 shown</span>
+        </div>
+        <div class="filters">
+          <select id="statusFilter" onchange="loadDashboard()">
+            <option value="All">All Status</option>
+            <option value="Open">Open</option>
+            <option value="Done">Done</option>
+          </select>
+          <select id="priorityFilter" onchange="loadDashboard()">
+            <option value="All">All Priorities</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Search tasks, owners, or categories..."
+            oninput="loadDashboard()"
+          />
+        </div>
+        <div id="tasksList" class="tasks-list">
+          <div class="empty">Loading your action items...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const noteInput = document.getElementById("noteInput");
+    const charCount = document.getElementById("charCount");
+
+    noteInput.addEventListener("input", () => {
+      charCount.textContent = `${noteInput.value.length} chars`;
+    });
+
+    noteInput.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        submitNote();
+      }
+    });
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2600);
+    }
+
+    async function loadStats() {
+      const res = await fetch("/api/dashboard?status=All&priority=All&q=");
+      const data = await res.json();
+      const items = data.action_items || [];
+      document.getElementById("statOpen").textContent = items.filter(i => i.status === "Open").length;
+      document.getElementById("statHigh").textContent = items.filter(i => i.status === "Open" && i.priority === "High").length;
+      document.getElementById("statDone").textContent = items.filter(i => i.status === "Done").length;
+      document.getElementById("statNotes").textContent = (data.notes || []).length;
+    }
+
+    async function loadDashboard() {
+      const status = document.getElementById("statusFilter").value;
+      const priority = document.getElementById("priorityFilter").value;
+      const q = document.getElementById("searchInput").value;
+      const res = await fetch(`/api/dashboard?status=${status}&priority=${priority}&q=${encodeURIComponent(q)}`);
+      const data = await res.json();
+
+      const items = data.action_items || [];
+      const notes = data.notes || [];
+
+      document.getElementById("tasksCount").textContent = `${items.length} shown`;
+      document.getElementById("notesCount").textContent = notes.length;
+
+      const tasksEl = document.getElementById("tasksList");
+      if (!items.length) {
+        tasksEl.innerHTML = `<div class="empty">No action items match your current filters.</div>`;
+      } else {
+        tasksEl.innerHTML = items.map(item => `
+          <div class="task prio-${escapeHtml(item.priority)} ${item.status === 'Done' ? 'done' : ''}">
+            <input type="checkbox" ${item.status === 'Done' ? 'checked' : ''} onchange="toggleItem(${item.id})" />
+            <div class="task-body">
+              <div class="task-text">${escapeHtml(item.task)}</div>
+              <div class="meta">
+                <span class="badge ${escapeHtml(item.priority)}">${escapeHtml(item.priority)}</span>
+                <span class="chip">Owner: <strong>${escapeHtml(item.owner)}</strong></span>
+                <span class="chip">Due: <strong>${escapeHtml(item.dueDate)}</strong></span>
+                <span class="chip">#${escapeHtml(item.category)}</span>
+              </div>
+            </div>
+            <button class="del-btn" onclick="deleteItem(${item.id})" title="Delete task">✕</button>
+          </div>
+        `).join("");
+      }
+
+      const notesEl = document.getElementById("notesList");
+      if (!notes.length) {
+        notesEl.innerHTML = `<div class="empty">No notes yet. Paste one above to get started.</div>`;
+      } else {
+        notesEl.innerHTML = notes.map(n => `
+          <div class="note-card">
+            <div class="note-head">
+              <div class="note-title">${escapeHtml(n.title)}</div>
+              <div class="note-date">${escapeHtml(n.createdAt)}</div>
+            </div>
+            <p class="note-summary">${escapeHtml(n.summary)}</p>
+          </div>
+        `).join("");
+      }
+
+      loadStats();
+    }
+
+    async function submitNote() {
+      const btn = document.getElementById("submitBtn");
+      const msg = document.getElementById("statusMsg");
+      const text = noteInput.value.trim();
+      msg.textContent = "";
+      msg.classList.remove("show");
+
+      if (!text) {
+        msg.textContent = "Please paste a note first.";
+        msg.classList.add("show");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span> Analysing with AI...`;
+
+      try {
+        const res = await fetch("/api/notes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Something went wrong.");
+        noteInput.value = "";
+        charCount.textContent = "0 chars";
+        await loadDashboard();
+        showToast("Note processed & action items added!");
+      } catch (err) {
+        msg.textContent = err.message;
+        msg.classList.add("show");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Extract Summary & Action Items";
+      }
+    }
+
+    async function toggleItem(id) {
+      await fetch(`/api/items/${id}/toggle`, { method: "PATCH" });
+      loadDashboard();
+    }
+
+    async function deleteItem(id) {
+      await fetch(`/api/items/${id}`, { method: "DELETE" });
+      loadDashboard();
+      showToast("Action item removed.");
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>
